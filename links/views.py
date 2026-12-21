@@ -6,16 +6,20 @@ from django.http import JsonResponse, HttpResponse
 from django.db import IntegrityError, transaction
 from .models import URL
 from .forms import URLForm
-
+from django.core.cache import cache
+from django.views.decorators.cache import cache_page
 
 def health(request):
     return JsonResponse({"status": "ok"})
 
 
 
-
+# @cache_page(60 * 15)
 def urls_list(request):
-    urls = URL.objects.all()
+    urls = cache.get('urls')
+    if urls is None:
+        urls = URL.objects.all()
+        cache.set('urls',urls)
     return render(request, 'index.html', {'urls': urls})
 
 
@@ -33,7 +37,10 @@ def create_url(request):
 
 def get_url(request, shortcode):
     try:
-        url = URL.objects.get(short_code=shortcode)
+        url = cache.get('url')
+        if url is None:
+            url = URL.objects.get(short_code=shortcode)
+            cache.set('url', url)
         return render(request, 'geturl.html', {'url': url})
     except URL.DoesNotExist:
         msg = {'message': 'This particular shortcode does not exist try another.'}
