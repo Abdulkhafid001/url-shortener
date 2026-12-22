@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Welcome back</h1>
+  <p class="sub">Log in to manage your links.</p>
+  {% include "_errors.html" %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required maxlength="150" autocomplete="username" autofocus value="{{ form.username.value|default:'' }}">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <button class="btn block" type="submit">Log in</button>
+  </form>
+  <p class="sub">No account? <a href="{% url 'register' %}">Sign up</a></p>
+</section>
+{% endblock %}

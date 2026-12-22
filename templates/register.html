@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create your account</h1>
+  <p class="sub">Free, with a username and password.</p>
+  {% include "_errors.html" %}
+  <form method="post">
+    {% csrf_token %}
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" required maxlength="150" pattern="[A-Za-z0-9.@+_\-]+" autocomplete="username" autofocus value="{{ form.username.value|default:'' }}">
+    <p class="hint">Letters, numbers and . @ + - _ only.</p>
+    <label for="password1">Password</label>
+    <input id="password1" name="password1" type="password" required minlength="8" autocomplete="new-password">
+    <p class="hint">At least 8 characters, not too common, not only numbers.</p>
+    <label for="password2">Confirm password</label>
+    <input id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password">
+    <button class="btn block" type="submit">Create account</button>
+  </form>
+  <p class="sub">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+</section>
+{% endblock %}
