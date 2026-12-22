@@ -11,7 +11,9 @@
         <input type="text" name='customalias' placeholder="enter custom alias (Optional)">
         <input id="submitBtn" type="submit" value="Shorten URL">
     </form>
-    <p id="duplicatemsg"></p>
+    <p id="duplicatemsg">
+        {{ error }}
+    </p>
 
 </div>
 {% endblock %}
