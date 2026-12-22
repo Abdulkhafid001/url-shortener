@@ -1,0 +1,8 @@
+{% if form.errors %}
+<ul class="err" role="alert">
+    {% for f in form %}
+        {% for e in f.errors %}<li>{{ e }}</li>{% endfor %}
+        {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+    {% endfor %}
+</ul>
+{% endif %}
