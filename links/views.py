@@ -8,10 +8,12 @@ from .models import URL
 from .forms import URLForm
 from django.core.cache import cache
 from django.views.decorators.cache import cache_page
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
+from django.db.models import F
 
 def health(request):
     return JsonResponse({"status": "ok"})
-
 
 
 # @cache_page(60 * 15)
@@ -19,7 +21,7 @@ def urls_list(request):
     urls = cache.get('urls')
     if urls is None:
         urls = URL.objects.all()
-        cache.set('urls',urls)
+        cache.set('urls', urls)
     return render(request, 'index.html', {'urls': urls})
 
 
@@ -27,12 +29,27 @@ DUPLICATE_MSG = "This URL has already been shortened. Please use a different URL
 
 
 def create_url(request):
-    if request.method == 'POST':
-        long_url = request.POST.get('longurl')
-        custom_alias = request.POST.get('customalias')
-        url_new = URL.objects.create(long_url=long_url,custom_alias=custom_alias, short_code=create_shortcode())
-        return redirect(f"http://127.0.0.1:8000/v1/urls/{url_new.short_code}/", permanent=True)
-    return render(request, 'createurl.html')
+    if request.method == "POST":
+        long_url = request.POST.get("longurl", "").strip()
+        alias = request.POST.get("customalias", "").strip() or None
+        try:
+            URLValidator(schemes=["http", "https"])(long_url)
+        except ValidationError:
+            return render(request, "createurl.html",
+                          {"error": "Enter a valid http(s) URL."}, status=400)
+        if URL.objects.filter(long_url=long_url).exists():
+            return render(request, "createurl.html", {"error": DUPLICATE_MSG}, status=409)
+        for _ in range(5):                      # retry on code collisions
+            try:
+                with transaction.atomic():
+                    url = URL.objects.create(long_url=long_url, custom_alias=alias,
+                                             short_code=create_shortcode())
+                return redirect("get url", shortcode=url.short_code)
+            except IntegrityError:
+                continue
+        return render(request, "createurl.html",
+                      {"error": "Please try again."}, status=503)
+    return render(request, "createurl.html")
 
 
 def get_url(request, shortcode):
@@ -44,12 +61,13 @@ def get_url(request, shortcode):
         return render(request, 'geturl.html', {'url': url})
     except URL.DoesNotExist:
         msg = {'message': 'This particular shortcode does not exist try another.'}
-        return render(request, 'geturl.html' , {'msg':msg})
+        return render(request, 'geturl.html', {'msg': msg})
 
 
 def visit_url(request, shortcode):
     try:
         url = URL.objects.get(short_code=shortcode)
+        URL.objects.filter(pk=url.pk).update(clicks=F("clicks") + 1)
         return redirect(url.long_url)
     except URL.DoesNotExist:
         msg = {'message': 'This particular shortcode does not exist try another.'}
