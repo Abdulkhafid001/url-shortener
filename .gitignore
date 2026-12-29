@@ -5,3 +5,7 @@ __pycache__/
 db.sqlite3
 staticfiles/
 .DS_Store
+loadtest/results/*_history.csv
+loadtest/results/*_exceptions.csv
+loadtest/results/*_failures.csv
+requirements-dev.txt
