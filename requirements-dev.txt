@@ -1,0 +1,3 @@
+pywin32
+locust==2.49.0
+waitress==3.0.2
